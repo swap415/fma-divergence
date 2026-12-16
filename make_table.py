@@ -11,7 +11,7 @@ import sys
 
 from fma_probe import CASES
 
-PLATFORMS = ["macos-26", "macos-15", "linux-64", "linux-aarch64", "windows-64", "windows-arm64"]
+PLATFORMS = ["macos-26", "linux-64", "linux-aarch64", "windows-64", "windows-arm64"]
 PROVIDERS = ["setup-python", "miniconda"]
 VERSIONS = ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
