@@ -12,6 +12,7 @@ on:
       - ".github/workflows/fma-divergence.yml"
       - "fma_probe.py"
       - "make_table.py"
+      - "make_heatmap.py"
       - "probe_one.sh"
 
 permissions:
@@ -223,9 +224,20 @@ jobs:
           pattern: fma-*
           merge-multiple: true
           path: results
-      - name: build table
-        run: python make_table.py results fma-table | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: pip install matplotlib
+      - name: build table and heatmap
+        # the summary can't show the PNG (no data: images, artifacts need a login), so it gets the same grid as emoji
+        run: |
+          python make_table.py results fma-table > /dev/null
+          python make_heatmap.py . >> "$GITHUB_STEP_SUMMARY"
+          cat fma-table.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
+        id: upload
         with:
           name: fma-table
-          path: fma-table.*
+          path: |
+            fma-table.*
+            fma-heatmap.*
+      - name: link heatmap
+        run: |
+          echo "Heatmap PNG and SVG: [fma-table artifact](${{ steps.upload.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
