@@ -1,7 +1,8 @@
 # Measure FMA-sensitive CPython math ops on every platform and build, then build one table.
 #
 # "Mac" -> macos-26 (arm64). The macos-14 label is no longer offered by GitHub-hosted runners.
-# Matrix is listed explicitly: 6 platforms x 2 providers x 5 Python versions = 60 jobs.
+# One job per platform (6 jobs). Each job installs setup-python and miniconda (defaults channel)
+# for Python 3.11-3.15 in turn, so each runner is allocated once.
 name: fma-divergence
 
 on:
@@ -11,6 +12,7 @@ on:
       - ".github/workflows/fma-divergence.yml"
       - "fma_probe.py"
       - "make_table.py"
+      - "probe_one.sh"
 
 permissions:
   contents: read
@@ -21,121 +23,192 @@ defaults:
 
 jobs:
   probe:
-    name: ${{ matrix.platform }} ${{ matrix.provider }} ${{ matrix.python-version }}
+    name: ${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {platform: macos-26, runner: macos-26, provider: setup-python, python-version: "3.11"}
-          - {platform: macos-26, runner: macos-26, provider: setup-python, python-version: "3.12"}
-          - {platform: macos-26, runner: macos-26, provider: setup-python, python-version: "3.13"}
-          - {platform: macos-26, runner: macos-26, provider: setup-python, python-version: "3.14"}
-          - {platform: macos-26, runner: macos-26, provider: setup-python, python-version: "3.15"}
-          - {platform: macos-26, runner: macos-26, provider: miniconda, python-version: "3.11"}
-          - {platform: macos-26, runner: macos-26, provider: miniconda, python-version: "3.12"}
-          - {platform: macos-26, runner: macos-26, provider: miniconda, python-version: "3.13"}
-          - {platform: macos-26, runner: macos-26, provider: miniconda, python-version: "3.14"}
-          - {platform: macos-26, runner: macos-26, provider: miniconda, python-version: "3.15"}
-          - {platform: macos-15, runner: macos-15, provider: setup-python, python-version: "3.11"}
-          - {platform: macos-15, runner: macos-15, provider: setup-python, python-version: "3.12"}
-          - {platform: macos-15, runner: macos-15, provider: setup-python, python-version: "3.13"}
-          - {platform: macos-15, runner: macos-15, provider: setup-python, python-version: "3.14"}
-          - {platform: macos-15, runner: macos-15, provider: setup-python, python-version: "3.15"}
-          - {platform: macos-15, runner: macos-15, provider: miniconda, python-version: "3.11"}
-          - {platform: macos-15, runner: macos-15, provider: miniconda, python-version: "3.12"}
-          - {platform: macos-15, runner: macos-15, provider: miniconda, python-version: "3.13"}
-          - {platform: macos-15, runner: macos-15, provider: miniconda, python-version: "3.14"}
-          - {platform: macos-15, runner: macos-15, provider: miniconda, python-version: "3.15"}
-          - {platform: linux-64, runner: ubuntu-24.04, provider: setup-python, python-version: "3.11"}
-          - {platform: linux-64, runner: ubuntu-24.04, provider: setup-python, python-version: "3.12"}
-          - {platform: linux-64, runner: ubuntu-24.04, provider: setup-python, python-version: "3.13"}
-          - {platform: linux-64, runner: ubuntu-24.04, provider: setup-python, python-version: "3.14"}
-          - {platform: linux-64, runner: ubuntu-24.04, provider: setup-python, python-version: "3.15"}
-          - {platform: linux-64, runner: ubuntu-24.04, provider: miniconda, python-version: "3.11"}
-          - {platform: linux-64, runner: ubuntu-24.04, provider: miniconda, python-version: "3.12"}
-          - {platform: linux-64, runner: ubuntu-24.04, provider: miniconda, python-version: "3.13"}
-          - {platform: linux-64, runner: ubuntu-24.04, provider: miniconda, python-version: "3.14"}
-          - {platform: linux-64, runner: ubuntu-24.04, provider: miniconda, python-version: "3.15"}
-          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: setup-python, python-version: "3.11"}
-          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: setup-python, python-version: "3.12"}
-          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: setup-python, python-version: "3.13"}
-          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: setup-python, python-version: "3.14"}
-          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: setup-python, python-version: "3.15"}
-          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: miniconda, python-version: "3.11"}
-          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: miniconda, python-version: "3.12"}
-          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: miniconda, python-version: "3.13"}
-          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: miniconda, python-version: "3.14"}
-          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: miniconda, python-version: "3.15"}
-          - {platform: windows-64, runner: windows-2022, provider: setup-python, python-version: "3.11"}
-          - {platform: windows-64, runner: windows-2022, provider: setup-python, python-version: "3.12"}
-          - {platform: windows-64, runner: windows-2022, provider: setup-python, python-version: "3.13"}
-          - {platform: windows-64, runner: windows-2022, provider: setup-python, python-version: "3.14"}
-          - {platform: windows-64, runner: windows-2022, provider: setup-python, python-version: "3.15"}
-          - {platform: windows-64, runner: windows-2022, provider: miniconda, python-version: "3.11"}
-          - {platform: windows-64, runner: windows-2022, provider: miniconda, python-version: "3.12"}
-          - {platform: windows-64, runner: windows-2022, provider: miniconda, python-version: "3.13"}
-          - {platform: windows-64, runner: windows-2022, provider: miniconda, python-version: "3.14"}
-          - {platform: windows-64, runner: windows-2022, provider: miniconda, python-version: "3.15"}
-          - {platform: windows-arm64, runner: windows-11-arm, provider: setup-python, python-version: "3.11"}
-          - {platform: windows-arm64, runner: windows-11-arm, provider: setup-python, python-version: "3.12"}
-          - {platform: windows-arm64, runner: windows-11-arm, provider: setup-python, python-version: "3.13"}
-          - {platform: windows-arm64, runner: windows-11-arm, provider: setup-python, python-version: "3.14"}
-          - {platform: windows-arm64, runner: windows-11-arm, provider: setup-python, python-version: "3.15"}
-          - {platform: windows-arm64, runner: windows-11-arm, provider: miniconda, python-version: "3.11"}
-          - {platform: windows-arm64, runner: windows-11-arm, provider: miniconda, python-version: "3.12"}
-          - {platform: windows-arm64, runner: windows-11-arm, provider: miniconda, python-version: "3.13"}
-          - {platform: windows-arm64, runner: windows-11-arm, provider: miniconda, python-version: "3.14"}
-          - {platform: windows-arm64, runner: windows-11-arm, provider: miniconda, python-version: "3.15"}
+          - {platform: macos-26, runner: macos-26}
+          - {platform: macos-15, runner: macos-15}
+          - {platform: linux-64, runner: ubuntu-24.04}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm}
+          - {platform: windows-64, runner: windows-2022}
+          - {platform: windows-arm64, runner: windows-11-arm}
     env:
       PLAT: ${{ matrix.platform }}
-      PROV: ${{ matrix.provider }}
-      VER: ${{ matrix.python-version }}
     steps:
       - uses: actions/checkout@v7
 
-      - name: setup-python
-        id: setup_python
-        if: matrix.provider == 'setup-python'
+      - name: prepare results dir
+        run: mkdir -p results
+
+      - name: setup-python 3.11
+        id: sp311
         continue-on-error: true   # a missing build is recorded as "not available", not a failed job
         uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.11"
           allow-prereleases: true
 
-      - name: setup-miniconda
-        id: setup_conda
-        if: matrix.provider == 'miniconda'
+      - name: probe setup-python 3.11
+        env:
+          SETUP: ${{ steps.sp311.outcome }}
+          VER: "3.11"
+          PROV: setup-python
+          PY: python
+        run: bash probe_one.sh
+
+      - name: setup-python 3.12
+        id: sp312
+        continue-on-error: true   # a missing build is recorded as "not available", not a failed job
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          allow-prereleases: true
+
+      - name: probe setup-python 3.12
+        env:
+          SETUP: ${{ steps.sp312.outcome }}
+          VER: "3.12"
+          PROV: setup-python
+          PY: python
+        run: bash probe_one.sh
+
+      - name: setup-python 3.13
+        id: sp313
+        continue-on-error: true   # a missing build is recorded as "not available", not a failed job
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          allow-prereleases: true
+
+      - name: probe setup-python 3.13
+        env:
+          SETUP: ${{ steps.sp313.outcome }}
+          VER: "3.13"
+          PROV: setup-python
+          PY: python
+        run: bash probe_one.sh
+
+      - name: setup-python 3.14
+        id: sp314
+        continue-on-error: true   # a missing build is recorded as "not available", not a failed job
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          allow-prereleases: true
+
+      - name: probe setup-python 3.14
+        env:
+          SETUP: ${{ steps.sp314.outcome }}
+          VER: "3.14"
+          PROV: setup-python
+          PY: python
+        run: bash probe_one.sh
+
+      - name: setup-python 3.15
+        id: sp315
+        continue-on-error: true   # a missing build is recorded as "not available", not a failed job
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          allow-prereleases: true
+
+      - name: probe setup-python 3.15
+        env:
+          SETUP: ${{ steps.sp315.outcome }}
+          VER: "3.15"
+          PROV: setup-python
+          PY: python
+        run: bash probe_one.sh
+
+      - name: setup-miniconda 3.11
+        id: mc311
         continue-on-error: true
         uses: conda-incubator/setup-miniconda@v4
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.11"
           auto-update-conda: false
 
-      - name: run probe
+      - name: probe miniconda 3.11
         env:
-          SETUP_PYTHON: ${{ steps.setup_python.outcome }}
-          SETUP_CONDA: ${{ steps.setup_conda.outcome }}
-        run: |
-          mkdir -p results
-          out="results/${PLAT}-${PROV}-${VER}.json"
-          setup="$SETUP_PYTHON"
-          py="python"
-          if [ "$PROV" = "miniconda" ]; then setup="$SETUP_CONDA"; py="conda run -n test python"; fi
-          if [ "$setup" = "success" ] && $py -c "import sys; sys.exit('.'.join(map(str, sys.version_info[:2])) != '$VER')"; then
-            $py fma_probe.py "$out" "$PROV" "$PLAT" "$VER"
-          else
-            echo "Python $VER from $PROV not available on $PLAT (setup outcome: $setup)"
-            printf '{"meta": {"provider": "%s", "platform": "%s", "requested_python": "%s", "status": "not available"}, "results": []}\n' \
-              "$PROV" "$PLAT" "$VER" > "$out"
-          fi
-          cat "$out"
+          SETUP: ${{ steps.mc311.outcome }}
+          VER: "3.11"
+          PROV: miniconda
+          PY: conda run -n test python
+        run: bash probe_one.sh
+
+      - name: setup-miniconda 3.12
+        id: mc312
+        continue-on-error: true
+        uses: conda-incubator/setup-miniconda@v4
+        with:
+          python-version: "3.12"
+          auto-update-conda: false
+
+      - name: probe miniconda 3.12
+        env:
+          SETUP: ${{ steps.mc312.outcome }}
+          VER: "3.12"
+          PROV: miniconda
+          PY: conda run -n test python
+        run: bash probe_one.sh
+
+      - name: setup-miniconda 3.13
+        id: mc313
+        continue-on-error: true
+        uses: conda-incubator/setup-miniconda@v4
+        with:
+          python-version: "3.13"
+          auto-update-conda: false
+
+      - name: probe miniconda 3.13
+        env:
+          SETUP: ${{ steps.mc313.outcome }}
+          VER: "3.13"
+          PROV: miniconda
+          PY: conda run -n test python
+        run: bash probe_one.sh
+
+      - name: setup-miniconda 3.14
+        id: mc314
+        continue-on-error: true
+        uses: conda-incubator/setup-miniconda@v4
+        with:
+          python-version: "3.14"
+          auto-update-conda: false
+
+      - name: probe miniconda 3.14
+        env:
+          SETUP: ${{ steps.mc314.outcome }}
+          VER: "3.14"
+          PROV: miniconda
+          PY: conda run -n test python
+        run: bash probe_one.sh
+
+      - name: setup-miniconda 3.15
+        id: mc315
+        continue-on-error: true
+        uses: conda-incubator/setup-miniconda@v4
+        with:
+          python-version: "3.15"
+          auto-update-conda: false
+
+      - name: probe miniconda 3.15
+        env:
+          SETUP: ${{ steps.mc315.outcome }}
+          VER: "3.15"
+          PROV: miniconda
+          PY: conda run -n test python
+        run: bash probe_one.sh
 
       - uses: actions/upload-artifact@v7
         with:
-          name: fma-${{ matrix.platform }}-${{ matrix.provider }}-${{ matrix.python-version }}
+          name: fma-${{ matrix.platform }}
           path: results/*.json
           if-no-files-found: error
+
 
   table:
     needs: probe
