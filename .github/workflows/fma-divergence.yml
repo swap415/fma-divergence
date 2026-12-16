@@ -110,8 +110,6 @@ jobs:
         uses: conda-incubator/setup-miniconda@v4
         with:
           python-version: ${{ matrix.python-version }}
-          channels: conda-forge
-          channel-priority: strict
           auto-update-conda: false
 
       - name: run probe
@@ -122,9 +120,10 @@ jobs:
           mkdir -p results
           out="results/${PLAT}-${PROV}-${VER}.json"
           setup="$SETUP_PYTHON"
-          if [ "$PROV" = "miniconda" ]; then setup="$SETUP_CONDA"; fi
-          if [ "$setup" = "success" ] && python -c "import sys; sys.exit('.'.join(map(str, sys.version_info[:2])) != '$VER')"; then
-            python fma_probe.py "$out" "$PROV" "$PLAT" "$VER"
+          py="python"
+          if [ "$PROV" = "miniconda" ]; then setup="$SETUP_CONDA"; py="conda run -n test python"; fi
+          if [ "$setup" = "success" ] && $py -c "import sys; sys.exit('.'.join(map(str, sys.version_info[:2])) != '$VER')"; then
+            $py fma_probe.py "$out" "$PROV" "$PLAT" "$VER"
           else
             echo "Python $VER from $PROV not available on $PLAT (setup outcome: $setup)"
             printf '{"meta": {"provider": "%s", "platform": "%s", "requested_python": "%s", "status": "not available"}, "results": []}\n' \
