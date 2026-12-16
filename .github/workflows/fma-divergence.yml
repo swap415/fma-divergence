@@ -1,0 +1,160 @@
+# Measure FMA-sensitive CPython math ops on every platform and build, then build one table.
+#
+# "Mac" -> macos-26 (arm64). The macos-14 label is no longer offered by GitHub-hosted runners.
+# Matrix is listed explicitly: 6 platforms x 2 providers x 5 Python versions = 60 jobs.
+name: fma-divergence
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/fma-divergence.yml"
+      - "fma_probe.py"
+      - "make_table.py"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash   # same shell on Linux, macOS and Windows
+
+jobs:
+  probe:
+    name: ${{ matrix.platform }} ${{ matrix.provider }} ${{ matrix.python-version }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: macos-26, runner: macos-26, provider: setup-python, python-version: "3.11"}
+          - {platform: macos-26, runner: macos-26, provider: setup-python, python-version: "3.12"}
+          - {platform: macos-26, runner: macos-26, provider: setup-python, python-version: "3.13"}
+          - {platform: macos-26, runner: macos-26, provider: setup-python, python-version: "3.14"}
+          - {platform: macos-26, runner: macos-26, provider: setup-python, python-version: "3.15"}
+          - {platform: macos-26, runner: macos-26, provider: miniconda, python-version: "3.11"}
+          - {platform: macos-26, runner: macos-26, provider: miniconda, python-version: "3.12"}
+          - {platform: macos-26, runner: macos-26, provider: miniconda, python-version: "3.13"}
+          - {platform: macos-26, runner: macos-26, provider: miniconda, python-version: "3.14"}
+          - {platform: macos-26, runner: macos-26, provider: miniconda, python-version: "3.15"}
+          - {platform: macos-15, runner: macos-15, provider: setup-python, python-version: "3.11"}
+          - {platform: macos-15, runner: macos-15, provider: setup-python, python-version: "3.12"}
+          - {platform: macos-15, runner: macos-15, provider: setup-python, python-version: "3.13"}
+          - {platform: macos-15, runner: macos-15, provider: setup-python, python-version: "3.14"}
+          - {platform: macos-15, runner: macos-15, provider: setup-python, python-version: "3.15"}
+          - {platform: macos-15, runner: macos-15, provider: miniconda, python-version: "3.11"}
+          - {platform: macos-15, runner: macos-15, provider: miniconda, python-version: "3.12"}
+          - {platform: macos-15, runner: macos-15, provider: miniconda, python-version: "3.13"}
+          - {platform: macos-15, runner: macos-15, provider: miniconda, python-version: "3.14"}
+          - {platform: macos-15, runner: macos-15, provider: miniconda, python-version: "3.15"}
+          - {platform: linux-64, runner: ubuntu-24.04, provider: setup-python, python-version: "3.11"}
+          - {platform: linux-64, runner: ubuntu-24.04, provider: setup-python, python-version: "3.12"}
+          - {platform: linux-64, runner: ubuntu-24.04, provider: setup-python, python-version: "3.13"}
+          - {platform: linux-64, runner: ubuntu-24.04, provider: setup-python, python-version: "3.14"}
+          - {platform: linux-64, runner: ubuntu-24.04, provider: setup-python, python-version: "3.15"}
+          - {platform: linux-64, runner: ubuntu-24.04, provider: miniconda, python-version: "3.11"}
+          - {platform: linux-64, runner: ubuntu-24.04, provider: miniconda, python-version: "3.12"}
+          - {platform: linux-64, runner: ubuntu-24.04, provider: miniconda, python-version: "3.13"}
+          - {platform: linux-64, runner: ubuntu-24.04, provider: miniconda, python-version: "3.14"}
+          - {platform: linux-64, runner: ubuntu-24.04, provider: miniconda, python-version: "3.15"}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: setup-python, python-version: "3.11"}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: setup-python, python-version: "3.12"}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: setup-python, python-version: "3.13"}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: setup-python, python-version: "3.14"}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: setup-python, python-version: "3.15"}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: miniconda, python-version: "3.11"}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: miniconda, python-version: "3.12"}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: miniconda, python-version: "3.13"}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: miniconda, python-version: "3.14"}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm, provider: miniconda, python-version: "3.15"}
+          - {platform: windows-64, runner: windows-2022, provider: setup-python, python-version: "3.11"}
+          - {platform: windows-64, runner: windows-2022, provider: setup-python, python-version: "3.12"}
+          - {platform: windows-64, runner: windows-2022, provider: setup-python, python-version: "3.13"}
+          - {platform: windows-64, runner: windows-2022, provider: setup-python, python-version: "3.14"}
+          - {platform: windows-64, runner: windows-2022, provider: setup-python, python-version: "3.15"}
+          - {platform: windows-64, runner: windows-2022, provider: miniconda, python-version: "3.11"}
+          - {platform: windows-64, runner: windows-2022, provider: miniconda, python-version: "3.12"}
+          - {platform: windows-64, runner: windows-2022, provider: miniconda, python-version: "3.13"}
+          - {platform: windows-64, runner: windows-2022, provider: miniconda, python-version: "3.14"}
+          - {platform: windows-64, runner: windows-2022, provider: miniconda, python-version: "3.15"}
+          - {platform: windows-arm64, runner: windows-11-arm, provider: setup-python, python-version: "3.11"}
+          - {platform: windows-arm64, runner: windows-11-arm, provider: setup-python, python-version: "3.12"}
+          - {platform: windows-arm64, runner: windows-11-arm, provider: setup-python, python-version: "3.13"}
+          - {platform: windows-arm64, runner: windows-11-arm, provider: setup-python, python-version: "3.14"}
+          - {platform: windows-arm64, runner: windows-11-arm, provider: setup-python, python-version: "3.15"}
+          - {platform: windows-arm64, runner: windows-11-arm, provider: miniconda, python-version: "3.11"}
+          - {platform: windows-arm64, runner: windows-11-arm, provider: miniconda, python-version: "3.12"}
+          - {platform: windows-arm64, runner: windows-11-arm, provider: miniconda, python-version: "3.13"}
+          - {platform: windows-arm64, runner: windows-11-arm, provider: miniconda, python-version: "3.14"}
+          - {platform: windows-arm64, runner: windows-11-arm, provider: miniconda, python-version: "3.15"}
+    env:
+      PLAT: ${{ matrix.platform }}
+      PROV: ${{ matrix.provider }}
+      VER: ${{ matrix.python-version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: setup-python
+        id: setup_python
+        if: matrix.provider == 'setup-python'
+        continue-on-error: true   # a missing build is recorded as "not available", not a failed job
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          allow-prereleases: true
+
+      - name: setup-miniconda
+        id: setup_conda
+        if: matrix.provider == 'miniconda'
+        continue-on-error: true
+        uses: conda-incubator/setup-miniconda@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+          channels: conda-forge
+          channel-priority: strict
+          auto-update-conda: false
+
+      - name: run probe
+        env:
+          SETUP_PYTHON: ${{ steps.setup_python.outcome }}
+          SETUP_CONDA: ${{ steps.setup_conda.outcome }}
+        run: |
+          mkdir -p results
+          out="results/${PLAT}-${PROV}-${VER}.json"
+          setup="$SETUP_PYTHON"
+          if [ "$PROV" = "miniconda" ]; then setup="$SETUP_CONDA"; fi
+          if [ "$setup" = "success" ] && python -c "import sys; sys.exit('.'.join(map(str, sys.version_info[:2])) != '$VER')"; then
+            python fma_probe.py "$out" "$PROV" "$PLAT" "$VER"
+          else
+            echo "Python $VER from $PROV not available on $PLAT (setup outcome: $setup)"
+            printf '{"meta": {"provider": "%s", "platform": "%s", "requested_python": "%s", "status": "not available"}, "results": []}\n' \
+              "$PROV" "$PLAT" "$VER" > "$out"
+          fi
+          cat "$out"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fma-${{ matrix.platform }}-${{ matrix.provider }}-${{ matrix.python-version }}
+          path: results/*.json
+          if-no-files-found: error
+
+  table:
+    needs: probe
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: fma-*
+          merge-multiple: true
+          path: results
+      - name: build table
+        run: python make_table.py results fma-table | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fma-table
+          path: fma-table.*
