@@ -226,10 +226,11 @@ jobs:
           path: results
       - run: pip install matplotlib
       - name: build table and heatmap
-        # the summary can't show the PNG (no data: images, artifacts need a login), so it gets the same grid as emoji
+        # summary shows the committed heatmap PNG, then the table; PNG/SVG also go to the fma-table artifact
         run: |
           python make_table.py results fma-table > /dev/null
-          python make_heatmap.py . >> "$GITHUB_STEP_SUMMARY"
+          python make_heatmap.py . > /dev/null
+          echo "![macOS vs Linux heatmap](https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/fma-heatmap.png)" >> "$GITHUB_STEP_SUMMARY"
           cat fma-table.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         id: upload
